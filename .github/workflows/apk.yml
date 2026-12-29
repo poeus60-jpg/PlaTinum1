@@ -1,0 +1,72 @@
+package com.platinum.launcher
+
+import android.content.Context
+
+class Shell(val name: String, val top: String, val bottom: String, val text: String, val card: String)
+
+val SHELLS = listOf(
+    Shell("OriginOS Light", "#DCEBFF", "#F7E9F5", "#1B1F2A", "#99FFFFFF"),
+    Shell("OriginOS Dark", "#1D2340", "#0D0F18", "#FFFFFF", "#33FFFFFF"),
+    Shell("AMOLED Black", "#000000", "#000000", "#FFFFFF", "#22FFFFFF"),
+    Shell("Golden", "#3A2C0E", "#120D03", "#FFE7A8", "#33FFD770"),
+    Shell("Blue Ocean", "#0B4F8A", "#041B33", "#E6F6FF", "#3346B4FF"),
+    Shell("Purple Night", "#3B1C66", "#12071F", "#F3E8FF", "#33B98CFF")
+)
+
+class Store(context: Context) {
+    private val p = context.getSharedPreferences("platinum", Context.MODE_PRIVATE)
+
+    var shell: Int
+        get() = p.getInt("shell", 0).coerceIn(SHELLS.indices)
+        set(v) { p.edit().putInt("shell", v).apply() }
+
+    var columns: Int
+        get() = p.getInt("columns", 4)
+        set(v) { p.edit().putInt("columns", v).apply() }
+
+    var iconSize: Int
+        get() = p.getInt("iconSize", 54)
+        set(v) { p.edit().putInt("iconSize", v).apply() }
+
+    var shape: Int
+        get() = p.getInt("shape", 0)
+        set(v) { p.edit().putInt("shape", v).apply() }
+
+    var labels: Boolean
+        get() = p.getBoolean("labels", true)
+        set(v) { p.edit().putBoolean("labels", v).apply() }
+
+    var note: String
+        get() = p.getString("note", "") ?: ""
+        set(v) { p.edit().putString("note", v).apply() }
+
+    fun list(key: String): List<String> =
+        (p.getString(key, "") ?: "").split("\n").filter { it.isNotEmpty() }
+
+    fun save(key: String, items: List<String>) {
+        p.edit().putString(key, items.joinToString("\n")).apply()
+    }
+
+    fun toggle(key: String, id: String, limit: Int = 100): Boolean {
+        val items = list(key).toMutableList()
+        if (!items.remove(id)) {
+            if (items.size >= limit) return false
+            items.add(id)
+        }
+        save(key, items)
+        return true
+    }
+
+    fun move(key: String, id: String) {
+        val items = list(key).toMutableList()
+        if (items.remove(id)) items.add(0, id)
+        save(key, items)
+    }
+
+    fun title(id: String, original: String): String = p.getString("title:$id", null) ?: original
+
+    fun rename(id: String, value: String) {
+        if (value.isBlank()) p.edit().remove("title:$id").apply()
+        else p.edit().putString("title:$id", value.trim()).apply()
+    }
+}
